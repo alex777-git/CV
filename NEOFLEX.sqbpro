@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8"?><sqlb_project><db path="NEOFLEX.db" readonly="0" foreign_keys="1" case_sensitive_like="0" temp_store="0" wal_autocheckpoint="1000" synchronous="2"/><attached/><window><main_tabs open="structure browser pragmas query" current="3"/></window><tab_structure><column_width id="0" width="300"/><column_width id="1" width="0"/><column_width id="2" width="100"/><column_width id="3" width="1922"/><column_width id="4" width="0"/><expanded_item id="0" parent="1"/><expanded_item id="1" parent="1"/><expanded_item id="2" parent="1"/><expanded_item id="3" parent="1"/></tab_structure><tab_browse><table title="disciplines" custom_title="0" dock_id="1" table="4,11:maindisciplines"/><dock_state state="000000ff00000000fd00000001000000020000053f000003fefc0100000001fb000000160064006f0063006b00420072006f007700730065003101000000000000053f0000012800ffffff000002680000000000000004000000040000000800000008fc00000000"/><default_encoding codec=""/><browse_table_settings/></tab_browse><tab_sql><sql name="DB">CREATE TABLE students (
+    id INTEGER PRIMARY KEY,
+    last_name TEXT NOT NULL,
+    first_name TEXT NOT NULL,
+    middle_name TEXT,
+    phone TEXT
+);
+
+CREATE TABLE lecturers (
+    id INTEGER PRIMARY KEY,
+    last_name TEXT NOT NULL,
+    first_name TEXT NOT NULL,
+    middle_name TEXT,
+    birth_date TEXT NOT NULL
+);
+
+CREATE TABLE disciplines (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL UNIQUE
+);
+
+CREATE TABLE student_disciplines (
+    student_id INTEGER NOT NULL REFERENCES students(id),
+    discipline_id INTEGER NOT NULL REFERENCES disciplines(id),
+    PRIMARY KEY (student_id, discipline_id)
+);
+
+CREATE TABLE lecturer_disciplines (
+    lecturer_id INTEGER NOT NULL REFERENCES lecturers(id),
+    discipline_id INTEGER NOT NULL REFERENCES disciplines(id),
+    PRIMARY KEY (lecturer_id, discipline_id)
+);
+
+CREATE TABLE formats (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL UNIQUE
+);
+
+CREATE TABLE lessons (
+    id INTEGER PRIMARY KEY,
+    discipline_id INTEGER NOT NULL,
+    lecturer_id INTEGER NOT NULL,
+    format_id INTEGER NOT NULL REFERENCES formats(id),
+    lesson_date TEXT NOT NULL,
+    status TEXT NOT NULL,
+    FOREIGN KEY (lecturer_id, discipline_id)
+        REFERENCES lecturer_disciplines(lecturer_id, discipline_id)
+);
+
+INSERT INTO students VALUES
+(1, 'Иванов', 'Иван', 'Иванович', '+79001111111'),
+(2, 'Петрова', 'Анна', 'Сергеевна', NULL),
+(3, 'Сидоров', 'Павел', NULL, NULL),
+(4, 'Смирнова', 'Ольга', 'Андреевна', '+79002222222'),
+(5, 'Кузнецов', 'Алексей', 'Олегович', '+79003333333'),
+(6, 'Попова', 'Мария', NULL, '+79004444444');
+
+INSERT INTO lecturers VALUES
+(1, 'Орлов', 'Дмитрий', 'Игоревич', '1985-03-15'),
+(2, 'Волкова', 'Елена', 'Петровна', '1990-12-20'),
+(3, 'Соколов', 'Андрей', NULL, '1988-06-10');
+
+INSERT INTO disciplines VALUES
+(1, 'Системный анализ'),
+(2, 'Базы данных'),
+(3, 'Тестирование'),
+(4, 'Программирование');
+
+INSERT INTO student_disciplines VALUES
+(1, 1), (2, 1), (3, 1), (4, 1), (5, 1), (6, 1),
+(1, 2), (2, 2), (3, 2),
+(4, 3), (5, 3), (6, 3);
+
+INSERT INTO lecturer_disciplines VALUES
+(1, 1), (2, 1), (1, 2), (3, 3);
+
+INSERT INTO formats VALUES
+(1, 'Онлайн'),
+(2, 'Очно');
+
+INSERT INTO lessons VALUES
+(1, 1, 1, 1, date('now', 'localtime', 'start of month'), 'Проведено'),
+(2, 1, 2, 1, date('now', 'localtime'), 'Проведено'),
+(3, 1, 1, 1, date('now', 'localtime', '+1 day'), 'Запланировано'),
+(4, 1, 1, 1, date('now', 'localtime', 'start of month', '-1 day'), 'Проведено'),
+(5, 1, 2, 2, date('now', 'localtime'), 'Проведено'),
+(6, 2, 1, 1, date('now', 'localtime'), 'Проведено'),
+(7, 1, 1, 1, date('now', 'localtime'), 'Отменено'),
+(8, 1, 2, 1, date('now', 'localtime'), 'Запланировано');
+</sql><sql name="1*">SELECT d.name AS &quot;Дисциплина&quot;, COUNT(*) AS &quot;Количество студентов&quot;
+FROM disciplines d
+FROM disciplines d
+JOIN student_disciplines sd ON sd.discipline_id = d.id
+GROUP BY d.id, d.name
+HAVING COUNT(*) &gt; 5;</sql><sql name="2">SELECT AVG(
+    CAST(strftime('%Y', 'now', 'localtime') AS INTEGER)- CAST(strftime('%Y', l.birth_date) AS INTEGER)) as &quot;Средний возраст&quot;
+FROM lecturers l
+JOIN lecturer_disciplines ld ON ld.lecturer_id = l.id
+JOIN disciplines d ON d.id = ld.discipline_id
+WHERE d.name = 'Системный анализ'</sql><sql name="3">SELECT last_name || ' ' || first_name ||' ' || middle_name as &quot;ФИО&quot;
+FROM students
+WHERE phone IS NULL</sql><sql name="4">SELECT row_number() OVER (ORDER BY COUNT(sd.student_id) DESC) AS &quot;Место&quot;, d.name AS &quot;Дисциплина&quot;, COUNT(sd.student_id) AS &quot;Количество студентов&quot;
+FROM disciplines d
+LEFT JOIN student_disciplines sd ON sd.discipline_id = d.id
+GROUP BY  d.name
+ORDER BY &quot;Место&quot;</sql><sql name="5">SELECT d.name AS &quot;Дисциплина&quot;, l.lesson_date AS &quot;Дата занятия&quot;, f.name AS &quot;Формат&quot;
+FROM lessons l
+JOIN disciplines d ON d.id = l.discipline_id
+JOIN formats f ON f.id = l.format_id
+WHERE d.name = 'Системный анализ'
+  AND f.name = 'Онлайн'
+  AND l.status = 'Проведено'
+  AND l.lesson_date BETWEEN date('now', 'localtime', 'start of month')
+                        AND date('now', 'localtime')
+ORDER BY l.lesson_date;</sql><current_tab id="1"/></tab_sql></sqlb_project>
